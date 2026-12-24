@@ -60,3 +60,44 @@ function add(type, text) {
 }
 
 async function send() {
+ <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const lang = document.createElement("select");
+lang.add(new Option("English", "en"));
+lang.add(new Option("Hindi", "hi"));
+lang.style.float = "right";
+document.querySelector("header").append(lang);
+
+const oldFetch = window.fetch.bind(window);
+window.fetch = (url, o) => oldFetch(String(url).replace("//en.wikipedia", "//" + lang.value + ".wikipedia"), o);
+
+$("chat").addEventListener("click", e => {
+  const m = e.target.closest(".bot");
+  if (!m) return;
+  if (speechSynthesis.speaking) return speechSynthesis.cancel();
+  const v = new SpeechSynthesisUtterance(m.textContent);
+  v.lang = lang.value === "hi" ? "hi-IN" : "en-IN";
+  speechSynthesis.speak(v);
+});
+
+const file = document.createElement("input");
+file.type = "file";
+file.accept = "image/*";
+file.hidden = true;
+const cam = document.createElement("button");
+cam.textContent = "📷";
+cam.onclick = () => file.click();
+document.querySelector(".bar").prepend(cam, file);
+
+file.onchange = async () => {
+  if (!file.files[0]) return;
+  const box = add("bot", "Photo padh raha hoon... 👀");
+  try {
+    const r = await Tesseract.recognize(file.files[0], lang.value === "hi" ? "hin" : "eng");
+    box.textContent = r.data.text.trim() || "Text nahi mila 😅";
+  } catch (e) {
+    box.textContent = "Photo padh nahi paya, net check karo.";
+  }
+  file.value = "";
+};
+</script>
