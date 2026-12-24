@@ -18,4 +18,144 @@
   .chips button { flex: 1; padding: 9px; border-radius: 20px; border: 1px solid #33333f; background: none; color: #ccc; }
   .bar { display: flex; gap: 6px; margin: 10px; padding: 8px; background: #1a1a22; border-radius: 28px; }
   #q { flex: 1; min-width: 0; background: none; border: none; outline: none; color: white; font-size: 16px; padding: 0 6px; }
-  .bar button { width: 42px; height: 42px; border
+  .bar button { width: 42px; height: 42px; border: none; border-radius: 50%; background: #2a2a35; color: white; font-size: 17px; }
+  .bar .send { background: #7c5cff; }
+</style>
+</head>
+<body>
+<header>✨ StudyBuddy
+  <select id="lang"><option value="en">English</option><option value="hi">Hindi</option></select>
+</header>
+<div id="chat"><div class="bot">Yooo 👋 kya padhna hai aaj? Topic drop karo 📚</div></div>
+<div class="chips">
+  <button id="strategy">🧠 Strategy</button>
+  <button id="material">📚 Material</button>
+</div>
+<div class="bar">
+  <button id="cam">📷</button>
+  <input id="file" type="file" accept="image/*" hidden>
+  <input id="q" placeholder="Topic likho...">
+  <button id="mic">🎤</button>
+  <button id="go" class="send">↑</button>
+</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const voiceLang = () => $("lang").value === "hi" ? "hi-IN" : "en-IN";
+let talking = false, rec;
+
+const replies = [
+  [/suicide|self.?harm|kill myself|want to die|marna (hai|chahta|chahti)/i, "I'm really glad you told me. Please talk to an adult you trust right now. If you are in danger, call 112 or your local emergency number."],
+  [/^(hi+|hey+|hello+|yo+)\b/i, "Heyy 👋 bolo, aaj kya padhein?"],
+  [/your name|ur name|tumhara naam/i, "StudyBuddy here 😎 Vishu ne banaya hai."],
+  [/are you (human|real|ai|a bot)/i, "Nah, main bot hoon 🤖"],
+  [/how are (you|u)|kaise ho/i, "Chill hoon yaar ✌️ tum batao?"],
+  [/\bsad\b|crying|dukhi|udaas/i, "Arre yaar 🫂 kisi apne se baat karna chahoge? Hum dheere chalenge."],
+  [/stress|tension/i, "Deep breath 😮‍💨 ek chhota topic pakdo. You got this 💪"],
+  [/thank/i, "Anytime yaar 💜"],
+  [/^(bye|good ?night)/i, "Byee 🌙 aaj ka effort solid tha."],
+  [/strategy|study plan|how to study/i, "No-cap strategy 🧠\n1. 25 min padho, 5 min break.\n2. Book band karke yaad karo.\n3. Kal, 3 din aur 1 hafte baad revise.\n4. Kisi ko samjhao.\n5. Purane papers solve karo.\n6. Neend skip mat karo 😴"],
+  [/material|notes|ncert/i, "Free material 📚\n<a href='https://ncert.nic.in/textbook.php' target='_blank'>NCERT books</a>\n<a href='https://www.khanacademy.org' target='_blank'>Khan Academy</a>"]
+];
+
+function add(type, text) {
+  const d = document.createElement("div");
+  d.className = type;
+  d.textContent = text;
+  $("chat").append(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return d;
+}
+
+async function send() {
+  const raw = $("q").value.trim();
+  if (!raw) return null;
+  $("q").value = "";
+  add("me", raw);
+  const box = add("bot", "Dhoond raha hoon... 👀");
+  const found = replies.find(r => r[0].test(raw));
+  if (found) {
+    box.innerHTML = found[1];
+  } else {
+    const q = raw.replace(/^(what|who) (is|are) (a |an |the )?|^(explain|tell me about) /i, "").replace(/ kya (hai|hota hai)\??$/i, "");
+    try {
+      const url = "https://" + $("lang").value + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&gsrsearch=" + encodeURIComponent(q);
+      const data = await (await fetch(url)).json();
+      box.textContent = data.query ? Object.values(data.query.pages)[0].extract : "Oof, nahi mila 😅 bas topic ka naam likho.";
+    } catch (e) {
+      box.textContent = "Net check karo yaar 📶";
+    }
+  }
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return box;
+}
+
+function speak(text, after) {
+  speechSynthesis.cancel();
+  const v = new SpeechSynthesisUtterance(text.replace(/\p{Extended_Pictographic}/gu, ""));
+  v.lang = voiceLang();
+  v.pitch = 0.5;
+  v.rate = 0.95;
+  if (after) v.onend = after;
+  speechSynthesis.speak(v);
+}
+
+function stopTalk() {
+  talking = false;
+  $("mic").textContent = "🎤";
+}
+
+function hear() {
+  if (!talking) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { stopTalk(); return alert("Chrome mein kholo"); }
+  let heard = false;
+  rec = new SR();
+  rec.lang = voiceLang();
+  rec.onresult = async e => {
+    heard = true;
+    $("q").value = e.results[0][0].transcript;
+    const box = await send();
+    if (talking && box) speak(box.textContent, hear);
+  };
+  rec.onend = () => { if (!heard) stopTalk(); };
+  rec.start();
+}
+
+$("go").onclick = send;
+$("q").onkeydown = e => { if (e.key === "Enter") send(); };
+$("strategy").onclick = () => { $("q").value = "study strategy"; send(); };
+$("material").onclick = () => { $("q").value = "study material"; send(); };
+
+$("mic").onclick = () => {
+  speechSynthesis.cancel();
+  if (talking) { stopTalk(); if (rec) rec.abort(); return; }
+  talking = true;
+  $("mic").textContent = "⏹️";
+  hear();
+};
+
+$("chat").onclick = e => {
+  const m = e.target.closest(".bot");
+  if (!m || e.target.closest("a")) return;
+  if (speechSynthesis.speaking) return speechSynthesis.cancel();
+  speak(m.textContent);
+};
+
+$("cam").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  if (!f) return;
+  const box = add("bot", "Photo padh raha hoon... 👀");
+  try {
+    const r = await Tesseract.recognize(f, $("lang").value === "hi" ? "hin" : "eng");
+    box.textContent = r.data.text.trim() || "Text nahi mila 😅";
+  } catch (e) {
+    box.textContent = "Photo padh nahi paya, net check karo.";
+  }
+  $("file").value = "";
+};
+</script>
+</body>
+</html>
