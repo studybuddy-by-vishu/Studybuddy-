@@ -76,3 +76,22 @@ $("q").onkeydown = e => { if (e.key === "Enter") send(); };
 </script>
 </body>
 </html>
+<script>
+const dostPehle = send;
+send = function () {
+  const t = $("q").value.trim();
+  const list = [
+    [/suicide|self.?harm|kill myself|want to die|marna chahta|marna chahti/i, "I'm really glad you told me. Please talk to an adult you trust right now. If you are in danger, call your local emergency number (112 in India)."],
+    [/sad|upset|crying|dukhi|udaas/i, "Aww, I'm sorry you're feeling low 🫂 Want to tell someone close to you what happened? We can take it slow."],
+    [/stress|tension|exam|scared|dar lag/i, "Hey, breathe. One small topic at a time, you've got this 💪 Which one is first?"],
+    [/tired|bored|thak/i, "Take a short break and drink some water 💧 I'll be here."],
+    [/thank/i, "Anytime, buddy! 💙"],
+    [/bye|good night/i, "Bye! Rest well, you did great today 🌙"]
+  ];
+  const mila = list.find(x => x[0].test(t));
+  if (!mila) return dostPehle();
+  add("me", t);
+  add("bot", mila[1]);
+  $("q").value = "";
+};
+</script>
