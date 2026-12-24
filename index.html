@@ -214,3 +214,21 @@ $("go").onclick = () => send();
 <script>
 document.querySelector("header").firstChild.textContent = "🌿 StudyBuddy";
 </script>
+<script>
+const c = document.createElement("canvas");
+c.width = c.height = 192;
+const x = c.getContext("2d");
+x.fillStyle = "#5a4330";
+x.fillRect(0, 0, 192, 192);
+x.font = "110px serif";
+x.textAlign = "center";
+x.textBaseline = "middle";
+x.fillText("🌿", 96, 104);
+for (const rel of ["icon", "apple-touch-icon"]) {
+  const l = document.createElement("link");
+  l.rel = rel;
+  l.sizes = "192x192";
+  l.href = c.toDataURL("image/png");
+  document.head.append(l);
+}
+</script>
