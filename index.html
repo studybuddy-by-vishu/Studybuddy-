@@ -8,113 +8,55 @@
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; padding: 24px 14px; background: #0f172a; color: #0f172a; font-family: system-ui, sans-serif; }
   .card { max-width: 480px; margin: auto; background: white; padding: 24px 18px; border-radius: 16px; border-top: 5px solid #2563eb; }
-  h1 { margin: 0; text-align: center; }
-  .sub { text-align: center; color: #64748b; margin: 4px 0 12px; }
+  h1, p { text-align: center; }
   input, select, button { width: 100%; margin-top: 10px; padding: 13px; font-size: 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; }
   button { border: none; background: #2563eb; color: white; font-weight: 600; }
-  button:disabled { opacity: 0.6; }
-  .row { display: flex; gap: 10px; }
-  img { display: none; max-width: 100%; margin-top: 10px; border-radius: 10px; }
-  #ans { margin-top: 16px; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #ans { margin-top: 16px; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; line-height: 1.7; }
 </style>
 </head>
 <body>
 <div class="card">
   <h1>StudyBuddy</h1>
-  <p class="sub">Poocho, bolo ya photo bhejo</p>
-
+  <p>Poocho ya bolo</p>
   <select id="lang">
-    <option value="hi-IN">Hinglish</option>
-    <option value="hi-IN">Hindi</option>
-    <option value="en-IN">English</option>
-    <option value="bn-IN">Bengali</option>
-    <option value="ta-IN">Tamil</option>
-    <option value="ur-IN">Urdu</option>
-    <option value="es-ES">Spanish</option>
+    <option value="simple">English</option>
+    <option value="hi">Hindi</option>
   </select>
-
-  <input id="q" placeholder="Sawaal ya dil ki baat likho...">
-  <input id="photo" type="file" accept="image/*">
-  <img id="preview" alt="Aapki photo">
-
-  <button id="go" onclick="explain()">Samjhao</button>
-  <div class="row">
-    <button onclick="listen()">🎤 Bolo</button>
-    <button onclick="speechSynthesis.cancel()">🔇 Chup</button>
-  </div>
-
+  <input id="q" placeholder="Topic likho, jaise finger">
+  <button onclick="explain()">Samjhao</button>
+  <button onclick="listen()">🎤 Bolo</button>
+  <button onclick="speechSynthesis.cancel()">🔇 Chup</button>
   <div id="ans">Jawab yahan aayega</div>
 </div>
-
-<script src="https://js.puter.com/v2/"></script>
 <script>
 const $ = id => document.getElementById(id);
-
-const style = "Act like a warm, caring guy friend, like a big brother, never romantic or flirty. Use light Gen Z slang. If the message shows a feeling like stress or sadness, first acknowledge it kindly, then help. If the user may be in danger or talks about self-harm, drop the slang, be serious and tell them to contact a trusted adult or local emergency number now. Explain patiently in simple words, short, without markdown.";
-
-$("photo").onchange = () => {
-  const file = $("photo").files[0];
-  $("preview").style.display = file ? "block" : "none";
-  if (file) $("preview").src = URL.createObjectURL(file);
-};
-
-$("q").onkeydown = e => { if (e.key === "Enter") explain(); };
-
-function readPhoto(file) {
-  return new Promise(done => {
-    const f = new FileReader();
-    f.onload = () => done(f.result);
-    f.readAsDataURL(file);
-  });
-}
-
-function speak(text) {
-  const voice = new SpeechSynthesisUtterance(text.replace(/\p{Extended_Pictographic}/gu, ""));
-  voice.lang = $("lang").value;
-  voice.pitch = 0.6;
-  voice.rate = 0.95;
-  speechSynthesis.speak(voice);
-}
+const voiceLang = () => $("lang").value === "hi" ? "hi-IN" : "en-IN";
 
 async function explain() {
-  const q = $("q").value.trim();
-  const file = $("photo").files[0];
-  if (!q && !file) {
-    $("ans").textContent = "Pehle sawaal likho ya photo chuno.";
-    return;
-  }
+  const q = $("q").value.trim().replace(/^(what|who) (is|are) (a |an |the )?/i, "");
+  if (!q) return;
   speechSynthesis.cancel();
-  $("go").disabled = true;
-  $("ans").textContent = "Soch raha hoon...";
-  const lang = $("lang").selectedOptions[0].text;
-  const prompt = style + " Reply in " + lang + ". Message: " +
-    (q || "Explain what is in the photo.");
+  $("ans").textContent = "Dhoond raha hoon...";
   try {
-    const r = file
-      ? await puter.ai.chat(prompt, await readPhoto(file))
-      : await puter.ai.chat(prompt);
-    const c = r.message.content;
-    const text = typeof c === "string" ? c : c.map(x => x.text || "").join("");
+    const url = "https://" + $("lang").value + ".wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&gsrsearch=" + encodeURIComponent(q);
+    const data = await (await fetch(url)).json();
+    const text = data.query ? Object.values(data.query.pages)[0].extract : "Kuch nahi mila.";
     $("ans").textContent = text;
-    speak(text);
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = voiceLang();
+    voice.pitch = 0.6;
+    speechSynthesis.speak(voice);
   } catch (e) {
-    $("ans").textContent = "Jawab nahi aaya. Puter login, limit ya internet check karo.";
+    $("ans").textContent = "Internet check karo.";
   }
-  $("go").disabled = false;
 }
 
 function listen() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return alert("Voice ke liye Chrome mein kholo");
-  speechSynthesis.cancel();
+  if (!SR) return alert("Chrome mein kholo");
   const rec = new SR();
-  rec.lang = $("lang").value;
-  rec.onresult = e => {
-    $("q").value = e.results[0][0].transcript;
-    explain();
-  };
-  rec.onerror = () => $("ans").textContent = "Sunai nahi diya. Mic allow karo.";
-  $("ans").textContent = "Sun raha hoon...";
+  rec.lang = voiceLang();
+  rec.onresult = e => { $("q").value = e.results[0][0].transcript; explain(); };
   rec.start();
 }
 </script>
