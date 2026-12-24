@@ -77,3 +77,16 @@ async function send() {
     b.textContent = "🔊 Listen";
     b.onclick = () => {
       if (speechSynthesis.
+          <script>
+const purana = send;
+send = function () {
+  const text = $("q").value.trim();
+  if (/^(hi+|hey+|hello+)[\s!.]*$/i.test(text)) {
+    add("me", text);
+    add("bot", "Hey! 👋 Tell me a topic, like photosynthesis.");
+    $("q").value = "";
+    return;
+  }
+  purana();
+};
+</script>
