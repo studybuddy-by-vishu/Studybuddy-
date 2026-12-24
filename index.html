@@ -177,3 +177,24 @@ $("file").onchange = async () => {
 </script>
 </body>
 </html>
+<script>
+const topicSend = send;
+const talks = [
+  [/what'?s up|wass?up|sup\b|kya (chal|kar) r/i, "Bas chill ✌️ tum batao, din kaisa gaya?"],
+  [/\b(good|great|accha|acha|badhiya|mast)\b/i, "Ayy nice 😎 isi mood mein kuch padh lein?"],
+  [/\b(bad|boring|bored|bekar)\b/i, "Oof 😕 thoda break lo, phir ek chhota sa topic?"],
+  [/\b(yr+w*|yaar|bruh|bro)\b/i, "Haan bolo yaar 👀 kya hua?"]
+];
+send = async function () {
+  const t = $("q").value.trim();
+  const known = replies.some(r => r[0].test(t));
+  const chat = talks.find(r => r[0].test(t));
+  const asking = /^(what|who|why|how|explain|define|tell me about)\b|kya (hai|hota)|class|college|material|notes|ncert|^\d+/i.test(t);
+  const oneWord = /^\S{4,}$/.test(t);
+  if (!t || (!chat && (known || asking || oneWord))) return topicSend();
+  $("q").value = "";
+  add("me", t);
+  return add("bot", chat ? chat[1] : "Hmm, samajh gaya-sa 😅 Kuch padhna ho toh 'explain gravity' jaisa likho.");
+};
+$("go").onclick = () => send();
+</script>
