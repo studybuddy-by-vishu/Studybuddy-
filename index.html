@@ -101,3 +101,51 @@ file.onchange = async () => {
   file.value = "";
 };
 </script>
+ <script>
+const mic = document.querySelector('[onclick="listen()"]');
+let talking = false, rec;
+
+function stopTalk() {
+  talking = false;
+  mic.textContent = "🎤";
+}
+
+function hear() {
+  if (!talking) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { stopTalk(); return alert("Chrome mein kholo"); }
+  let heard = false;
+  rec = new SR();
+  rec.lang = lang.value === "hi" ? "hi-IN" : "en-IN";
+  rec.onresult = async e => {
+    heard = true;
+    $("q").value = e.results[0][0].transcript;
+    await send();
+    if (!talking) return;
+    const last = [...document.querySelectorAll(".bot")].pop();
+    const v = new SpeechSynthesisUtterance(last.textContent);
+    v.lang = rec.lang;
+    v.onend = hear;
+    speechSynthesis.speak(v);
+  };
+  rec.onend = () => { if (!heard) stopTalk(); };
+  rec.start();
+}
+
+listen = function () {
+  speechSynthesis.cancel();
+  if (talking) { stopTalk(); rec.abort(); return; }
+  talking = true;
+  mic.textContent = "⏹️";
+  hear();
+};
+ </script>
+ <script>
+const bolPehle = speechSynthesis.speak.bind(speechSynthesis);
+speechSynthesis.speak = v => {
+  v.text = v.text.replace(/\p{Extended_Pictographic}/gu, "");
+  v.pitch = 0.5;
+  v.rate = 0.95;
+  bolPehle(v);
+};
+ </script>
