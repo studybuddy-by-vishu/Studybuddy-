@@ -26,7 +26,7 @@
 <header>✨ StudyBuddy
   <select id="lang"><option value="en">English</option><option value="hi">Hindi</option></select>
 </header>
-<div id="chat"><div class="bot">Yooo 👋 kya padhna hai aaj? Topic drop karo 📚</div></div>
+<div id="chat"><div class="bot">Heyy 👋 Main StudyBuddy hoon, tumhara padhai wala dost. Pehle batao, kaunsi class mein ho? (1-12 ya college)</div></div>
 <div class="chips">
   <button id="strategy">🧠 Strategy</button>
   <button id="material">📚 Material</button>
@@ -34,7 +34,7 @@
 <div class="bar">
   <button id="cam">📷</button>
   <input id="file" type="file" accept="image/*" hidden>
-  <input id="q" placeholder="Topic likho...">
+  <input id="q" placeholder="Class ya topic likho...">
   <button id="mic">🎤</button>
   <button id="go" class="send">↑</button>
 </div>
@@ -43,21 +43,33 @@
 <script>
 const $ = id => document.getElementById(id);
 const voiceLang = () => $("lang").value === "hi" ? "hi-IN" : "en-IN";
-let talking = false, rec;
+let talking = false, rec, cls = "";
 
 const replies = [
   [/suicide|self.?harm|kill myself|want to die|marna (hai|chahta|chahti)/i, "I'm really glad you told me. Please talk to an adult you trust right now. If you are in danger, call 112 or your local emergency number."],
-  [/^(hi+|hey+|hello+|yo+)\b/i, "Heyy 👋 bolo, aaj kya padhein?"],
+  [/^(hi+|hey+|hello+|yo+)[\s!.]*$/i, "Heyy 👋 class ya topic batao, shuru karte hain."],
   [/your name|ur name|tumhara naam/i, "StudyBuddy here 😎 Vishu ne banaya hai."],
   [/are you (human|real|ai|a bot)/i, "Nah, main bot hoon 🤖"],
   [/how are (you|u)|kaise ho/i, "Chill hoon yaar ✌️ tum batao?"],
   [/\bsad\b|crying|dukhi|udaas/i, "Arre yaar 🫂 kisi apne se baat karna chahoge? Hum dheere chalenge."],
-  [/stress|tension/i, "Deep breath 😮‍💨 ek chhota topic pakdo. You got this 💪"],
+  [/(i am|i'm|im|mujhe|exam).*(stress|tension)/i, "Deep breath 😮‍💨 ek chhota topic pakdo. You got this 💪"],
   [/thank/i, "Anytime yaar 💜"],
   [/^(bye|good ?night)/i, "Byee 🌙 aaj ka effort solid tha."],
-  [/strategy|study plan|how to study/i, "No-cap strategy 🧠\n1. 25 min padho, 5 min break.\n2. Book band karke yaad karo.\n3. Kal, 3 din aur 1 hafte baad revise.\n4. Kisi ko samjhao.\n5. Purane papers solve karo.\n6. Neend skip mat karo 😴"],
-  [/material|notes|ncert/i, "Free material 📚\n<a href='https://ncert.nic.in/textbook.php' target='_blank'>NCERT books</a>\n<a href='https://www.khanacademy.org' target='_blank'>Khan Academy</a>"]
+  [/study strategy|study plan|how to study/i, "No-cap strategy 🧠\n1. 25 min padho, 5 min break.\n2. Book band karke yaad karo.\n3. Kal, 3 din aur 1 hafte baad revise.\n4. Kisi ko samjhao.\n5. Purane papers solve karo.\n6. Neend skip mat karo 😴"],
+  [/^(bruh|dumb|lol|ok+|okay|hmm+|acha+|nice|wow|yr+w*)[\s!.?]*$/i, "Haha fair 😂 chalo, koi topic drop karo."],
+  [/\b(pucho|puchho|tum|mujhe|karo|kro|nhi|nahi|yaar|bro|bruh)\b/i, "Ye wali baat mere palle nahi padi 😅 Topic ka naam likho, jaise gravity."]
 ];
+
+function material() {
+  if (!cls) return "Pehle apni class batao (1-12 ya college) 📚";
+  const link = (url, name) => "<a href='" + url + "' target='_blank'>" + name + "</a>\n";
+  if (cls === "college") return "College ke liye 📚\n" + link("https://nptel.ac.in", "NPTEL") + link("https://swayam.gov.in", "SWAYAM") + "Tip: notes banao aur purane papers solve karo.\n\nAb topic likho!";
+  let out = "Class " + cls + " ke liye 📚\n" + link("https://ncert.nic.in/textbook.php", "NCERT books") + link("https://www.khanacademy.org", "Khan Academy");
+  if (+cls <= 5) out += "Tip: 15-20 min padho, phir kisi ko sunao.";
+  else if (+cls <= 8) out += "Tip: har chapter ke baad khud 5 sawaal banao.";
+  else out += link("https://cbseacademic.nic.in", "CBSE sample papers") + "Tip: sample papers time laga ke solve karo.";
+  return out + "\n\nAb topic likho!";
+}
 
 function add(type, text) {
   const d = document.createElement("div");
@@ -74,8 +86,14 @@ async function send() {
   $("q").value = "";
   add("me", raw);
   const box = add("bot", "Dhoond raha hoon... 👀");
+  const m = raw.match(/^(?:class\s*)?(1[0-2]|[1-9]|college)(?:st|nd|rd|th)?(?:\s*class)?$/i);
   const found = replies.find(r => r[0].test(raw));
-  if (found) {
+  if (m) {
+    cls = m[1].toLowerCase();
+    box.innerHTML = material();
+  } else if (/study material|^material$|\bnotes\b|ncert/i.test(raw)) {
+    box.innerHTML = material();
+  } else if (found) {
     box.innerHTML = found[1];
   } else {
     const q = raw.replace(/^(what|who) (is|are) (a |an |the )?|^(explain|tell me about) /i, "").replace(/ kya (hai|hota hai)\??$/i, "");
